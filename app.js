@@ -1,6 +1,9 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const paths={
+ camera:'<rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4"/>',
+ bookmark:'<path d="M6 3h12v18l-6-4-6 4Z"/>',
+ lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
  time:'<path d="M3 11a9 9 0 1 1 2 7M3 5v6h5M12 7v5l3 2"/>',
  users:'<circle cx="9" cy="7.5" r="3.6"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 4a3.5 3.5 0 0 1 0 7M18 14a5.4 5.4 0 0 1 4 5v1"/>',
  map:'<circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 8v4m-7 3v-3h14v3"/>',
@@ -24,7 +27,7 @@ const paths={
  grid:'<path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/>'
 };
 function icon(name,size=20){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`}
-const nav=[['cronologia','Cronología','time'],['personajes','Personajes','users'],['mapa','Mapa de pistas','map'],['novedades','Novedades','news'],['comunidad','Comunidad','folder'],['fuentes','Fuentes','book']];
+const nav=[['cronologia','Cronología','time'],['casos','Casos','folder'],['personajes','Personajes','users'],['mapa','Mapa de pistas','map'],['novedades','Novedades','news'],['comunidad','Comunidad','signal'],['fuentes','Fuentes','book']];
 const filterNames=['Todos','Confirmados','Teorías','Sin resolver'],typeNames=['','Confirmado','Teoría','Sin resolver'],typeIcon=['grid','confirmed','theory','question'];
 const dict=Object.fromEntries([...events,...profiles].map(e=>[e.id,e]));
 const main=$('#main'),modal=$('#viewer');
@@ -47,9 +50,9 @@ function hero(){return `<section class="hero">
  <div class="caption"><div class="eyebrow">${stripes} Five Nights at Freddy’s</div>
  <h1 class="worn">Archivo <span>Fazbear</span></h1>
  <p>Reconstruye la historia de <b>Security Breach</b> y <b>RUIN</b>. Conecta las pistas y descubre qué se esconde bajo el Pizzaplex.</p>
- <div class="cta"><a href="#mapa" class="btn primary">${icon('map')}Mapa de pistas</a><a href="#personajes" class="btn">${icon('users')}Ver personajes</a></div></div>
+ <div class="cta"><a href="#casos" class="btn primary">${icon('folder')}Resolver casos</a><a href="#mapa" class="btn">${icon('map')}Mapa de pistas</a></div></div>
  <div class="record" aria-hidden="true"><i></i> REC</div>
- <div class="cam" aria-hidden="true">CAM 01 <em></em> <span id="counter">00:00:00</span> ${icon('signal',16)}</div>
+ <a class="cam" href="#camaras" aria-label="Abrir cámaras del Pizzaplex">CAM 01 <em></em> <span id="counter">00:00:00</span> ${icon('signal',16)}</a>
  </div>
  </section>`}
 function timeCode(){
@@ -112,7 +115,7 @@ function mapView(){
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.map(([a,b])=>`<line x1="${pts[a][0]}" x2="${pts[b][0]}" y1="${pts[a][1]}" y2="${pts[b][1]}" class="${a===point||b===point?'lit':''} ${dict[c.nodes[a]].type!==1||dict[c.nodes[b]].type!==1?'dashed':''}"/>`).join('')}</svg>
  ${pts.map(([x,y],i)=>{const e=dict[c.nodes[i]];return `<button class="pin type${e.type}" aria-pressed="${point===i}" data-point="${i}" style="left:${x}%;top:${y}%"><span>${picture(e.img)}</span><b>${icon(typeIcon[e.type],16)}${c.labels[i]}</b></button>`}).join('')}
  </div><div class="caseSide" id="caseSide" aria-live="polite">${mapDetail()}</div></div>
- <div class="legend"><span><i></i>Hechos relacionados</span><span><i></i>Conexión por aclarar</span></div>`;
+ <div class="legend"><a class="btn small" href="#caso-${chosen+1}">${icon('folder',17)} Investigar este caso</a><span><i></i>Hechos relacionados</span><span><i></i>Conexión por aclarar</span></div>`;
 }
 function mapDetail(){
  const e=dict[cases[chosen].nodes[point]];
@@ -126,7 +129,7 @@ function detail(e){
  const m=cases.findIndex(c=>c.nodes.includes(e.id));
  return `${dbar()}<div class="dimg">${picture(e.img,'eager')}</div>
  <div class="dcont"><div class="dmeta">${e.profile?'':badge(e.type)}<span class="meta">${e.tag}</span></div>
- <h2 id="dtitle">${e.title}</h2><p class="lead">${e.short}</p><p>${e.detail}</p>
+ <h2 id="dtitle">${e.title}</h2><div class="labRow">${sala.saveBtn(e.id)}<a class="sourceBtn" href="#perfil">Mi archivo ${icon('right',15)}</a></div><p class="lead">${e.short}</p><p>${e.detail}</p>
  ${e.evidence?`<p class="limit">${e.evidence}</p>`:''}
  ${e.people?.length?`<h3>Personajes y entidades</h3><div class="chips">${e.people.map(k=>`<button data-id="p-${k}">${picture(dict['p-'+k].img)}${dict['p-'+k].title}</button>`).join('')}</div>`:''}
  <h3>${e.profile?'Acontecimientos vinculados':'Pistas conectadas'}</h3><div class="relations">${e.links.map(related).join('')}</div>
@@ -164,10 +167,14 @@ function jumpToTime(){if($('#timeline'))$('#timeline').scrollIntoView({block:'st
 function route(){
  if(modal.open)modal.close();
  const target=location.hash.slice(1);
- page=nav.find(o=>o[0]===target)?.[0]||'cronologia';
+ page=sala.valid(target)?'casos':nav.find(o=>o[0]===target)?.[0]||'cronologia';
  document.title=(page==='cronologia'?'Archivo Fazbear · FNAF':nav.find(o=>o[0]===page)[1]+' · Archivo Fazbear');
  header();
- if(page==='cronologia'){
+ if(page==='casos'){
+   const section=sala.tabs.find(t=>t[0]===target)?.[1]||archivos[Number(target.at(-1))-1].name;
+   document.title=section+' · Archivo Fazbear';
+   main.innerHTML='<div class="wrap subpage labPage">'+sala.routeTo(target)+'</div>';timeCode()
+ }else if(page==='cronologia'){
    main.innerHTML=hero()+'<section id="timeline" class="wrap"></section>';timeline();timeCode()
  }else{
    main.innerHTML='<div class="wrap subpage">'+({comunidad:comunidad.vista,personajes:people,mapa:mapView,novedades:newsView,fuentes:references})[page]()+'</div>'
@@ -242,7 +249,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!modal.open)menu(false);
- if(e.key==='/'&&!modal.open&&!e.ctrlKey&&!e.metaKey){e.preventDefault();show('search')}
+ if(e.key==='/'&&!e.target.matches('input,textarea,[contenteditable]')&&!modal.open&&!e.ctrlKey&&!e.metaKey){e.preventDefault();show('search')}
  if(!modal.open&&e.target.matches('.stop')&&['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();era=Math.max(0,Math.min(4,Number(e.target.dataset.era)+(e.key==='ArrowLeft'?-1:1)));all=false;timeline();$('[data-era="'+era+'"]').focus()
  }

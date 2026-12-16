@@ -6,11 +6,12 @@ function get(k,f){try{return JSON.parse(localStorage.getItem('af3:'+k))??f}catch
 function put(k,v){try{localStorage.setItem('af3:'+k,JSON.stringify(v));return true}catch{return false}}
 let read=new Set(get('read',[])),draft=get('draft',{}),choice=get('ending','');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function vista(){return title('Comunidad','Sigue tus avances, comparte teorías y compara los finales de RUIN.')+'<section id="club"></section>'}
+function vista(){return title('Comunidad','Sigue tus avances, comparte teorías y compara los finales de RUIN.')+sala.miniProfile()+'<section id="club"></section>'}
 const button=(action,label,attrs='')=>`<button class="btn small" data-club="${action}" ${attrs}>${label}</button>`;
 function account(){
  if(!enabled)return '<p>Modo local. Tus avances, tu elección y tus borradores se guardan en este navegador. La comunidad en línea aún no está conectada.</p>';
  if(!connected)return button('reload','Volver a conectar');
+ if(!session&&!cfg.emailReady)return '<p>El registro por correo aún no está disponible. Puedes personalizar tu perfil local, guardar borradores y leer teorías públicas.</p><a class="btn small" href="#perfil">Personalizar perfil</a>';
  if(!session)return `<form data-do="login"><label>${pending?'Código enviado a tu correo':'Entrar o crear una cuenta'}<input name="value" type="${pending?'text':'email'}" ${pending?'inputmode="numeric" autocomplete="one-time-code" placeholder="Código"':'placeholder="Correo electrónico" autocomplete="email"'} required></label><button class="btn primary">${pending?'Confirmar código':'Recibir código'}</button>${pending?button('reset','Cambiar correo'):''}</form><p>El correo es privado. El alias, las publicaciones y los comentarios son públicos.</p>`;
  return `<form data-do="alias"><label>Alias público<input name="alias" value="${esc(cache.alias)}" pattern="[a-z0-9_]{3,22}" title="De 3 a 22 letras minúsculas, números o guiones bajos" placeholder="ej. pista_87" required></label><button class="btn small">Guardar alias</button></form>${button('out','Cerrar sesión')}`
 }
@@ -30,16 +31,16 @@ function render(){
  const poll=cache.vote||choice;
  const rows=cache.posts.slice(0,15);
  el.innerHTML=`<div class="status" role="status">${esc(status)}</div><div class="layout">
- <aside><section class="panel"><div class="eyebrow">Mi expediente</div><h2>${esc(alias?'@'+alias:rank)}</h2><p>${alias?rank+' · ':''}${n} de ${total} fichas leídas</p><progress max="${total}" value="${n}"></progress><div class="row">${achievements.map(([ok,name])=>`<span class="medal ${ok?'earned':''}">${ok?'✓ ':''}${name}</span>`).join('')}</div><details><summary>Cómo ganar insignias</summary><p>Abre una ficha. Sigue la llamada y al falso Gregory. Investiga el traje de Springtrap y ambos incendios. Por último, lee las ${total} entradas.</p></details>
+ <aside><section class="panel"><div class="eyebrow">Progreso de lectura</div><h2>${esc(alias?'@'+alias:rank)}</h2><p>${alias?rank+' · ':''}${n} de ${total} fichas leídas</p><progress max="${total}" value="${n}"></progress><div class="row">${achievements.map(([ok,name])=>`<span class="medal ${ok?'earned':''}">${ok?'✓ ':''}${name}</span>`).join('')}</div><details><summary>Cómo ganar insignias</summary><p>Abre una ficha. Sigue la llamada y al falso Gregory. Investiga el traje de Springtrap y ambos incendios. Por último, lee las ${total} entradas.</p></details>
  ${remaining?`<button class="btn small" data-id="${remaining.id}">Siguiente pista · ${remaining.title}</button>`:''}${account()}</section>
  <section class="panel"><h3>¿Qué final de RUIN crees que continuará la historia?</h3>${endings.map((v,i)=>`<button class="ballot" data-club="vote" data-key="${i}" aria-pressed="${poll===v}">${v}<span>${v===poll?'✓ ':''}${connected?(cache.counts[v]||0)+((cache.counts[v]||0)===1?' voto':' votos'):''}</span></button>`).join('')}<p>${alias?'Un voto por cuenta. Puedes cambiarlo.':choice?'Tu elección es local. Para votar en la comunidad necesitas un alias.':'Elige tu final favorito. Es una encuesta de fans.'}</p></section></aside>
  <div><section class="panel"><div class="row between"><h2>${thread?'Comentarios':'Teorías de fans'}</h2>${thread?button('return','Volver a teorías'):connected?button('reload','Actualizar'):''}</div>
- ${thread?post(thread,true):''}
+ ${thread?post(thread,true):sala.challenge()}
  <form data-do="write">${thread?'':`<label>Título de tu teoría<input name="title" required minlength="4" maxlength="95" value="${esc(data.title)}" placeholder="¿Quién llamó desde el ascensor?"></label>`}
  <label>${thread?'Tu comentario':'Pistas que la respaldan'}<textarea name="body" rows="4" required minlength="2" maxlength="1400" placeholder="Relaciona una escena con otra…">${esc(data.body)}</textarea></label>
  <p>Evita compartir datos personales. Los borradores se guardan solo en este dispositivo.</p>
- <div class="row">${alias?'<button class="btn primary">Publicar</button>':''}${button('save','Guardar borrador')}</div></form>
- ${connected&&!alias?'<p>Entra y elige un alias para publicar, comentar y apoyar teorías.</p>':''}
+ <div class="row">${alias?'<button class="btn primary">Publicar</button>':''}${button('save','Guardar borrador')}${thread?'':'<button type="button" data-sala="theory" class="btn small">Crear tarjeta</button>'}</div></form>
+ ${connected&&!alias?'<p>Para publicar, comentar y apoyar teorías se necesita una cuenta con alias.</p>':''}
  ${connected?rows.map(r=>post(r)).join('')||'<p>Aún no hay publicaciones en esta página.</p>':''}
  <div class="row">${pages.length?button('prev','Anterior'):''}${cache.posts.length>15?button('next','Siguiente'):''}</div></section></div></div>`;
  el.querySelectorAll('button[data-club]').forEach(b=>b.type='button')
@@ -73,8 +74,8 @@ function stash(f){
  return put(thread?'reply'+thread.id:'draft',obj);
 }
 async function action(op,key,form){
- if(busy)return;
- busy=true;status='';
+ if(busy&&op!=='save'&&!(op==='vote'&&!cache.alias))return;
+ const wasBusy=busy;busy=true;status='';
  const prev={thread,before,pages:[...pages]};
  try{
  const inp=form?Object.fromEntries(new FormData(form)):{};
@@ -116,7 +117,7 @@ async function action(op,key,form){
   thread=prev.thread;before=prev.before;pages=prev.pages;
   status=errorText(e);if(op==='reload')status='No se pudo actualizar la comunidad. Tu expediente local sigue disponible.';
   if($('#club .status'))$('#club .status').textContent=status;toast(status)
- }finally{busy=false}
+ }finally{busy=wasBusy}
 }
 document.addEventListener('input',e=>{const f=e.target.closest('#club form[data-do="write"]');if(f)stash(f)});
 document.addEventListener('submit',e=>{if(!e.target.closest('#club'))return;e.preventDefault();action(e.target.dataset.do,null,e.target)});
