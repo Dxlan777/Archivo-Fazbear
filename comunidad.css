@@ -1,0 +1,21 @@
+nav{gap:clamp(14px,1.85vw,36px)}
+@media(min-width:841px) and (max-width:1090px){nav a svg{display:none}nav a{font-size:.9rem}nav{gap:14px}.navwrap{gap:9px}}
+#club .layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.8fr);gap:22px}
+#club .panel{padding:clamp(18px,2vw,32px);border:1px solid var(--line);border-radius:7px;background:#17181c;margin-bottom:18px;overflow-wrap:anywhere}
+#club .eyebrow{font-size:.8125rem;margin-bottom:10px}
+#club h2{font-size:1.92rem;display:block}
+#club h3{font-size:1.24rem;line-height:1.3;margin:12px 0}
+#club p,#club .row,#club details,#club form{margin:14px 0}
+#club p{color:#c6c7ce;white-space:pre-wrap}
+#club .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#club .between{justify-content:space-between;margin-top:0}
+#club .medal{padding:6px 10px;border-radius:4px;border:1px solid #45474e;color:#b4b4be;font-size:.92rem}
+#club .earned,#club .ballot[aria-pressed=true]{color:var(--gold);border-color:#bb882b;background:#2d271c}
+#club progress{display:block;accent-color:var(--gold);width:100%;height:11px}
+#club form,.theory{padding-top:18px;border-top:1px solid #393a40;margin-top:20px}
+#club .ballot,#club input,#club textarea{display:flex;justify-content:space-between;width:100%;margin:7px 0 13px;padding:11px;background:#0d0e12;border:1px solid #434449;border-radius:4px;color:#efeeed;font:inherit;resize:vertical}
+#club button:hover{border-color:var(--gold)}#club .author,#club .status{color:var(--gold)}
+#club .status:not(:empty){padding:14px 0}
+#club .btn{padding:10px 14px;height:auto;white-space:normal}
+#club form .btn{margin:4px 4px 0 0}
+@media(max-width:760px){#club .layout{display:block}}

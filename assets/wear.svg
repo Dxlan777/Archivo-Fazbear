@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="315" height="150"><filter id="wear" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" numOctaves="4" baseFrequency=".41 .55" stitchTiles="stitch" seed="33"/><feColorMatrix values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1    11 0 0 0 -2.78"/></filter><rect width="100%" height="100%" filter="url(#wear)"/></svg>
