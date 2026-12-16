@@ -244,3 +244,22 @@
 .folderCard:nth-child(2) img{filter:brightness(1.45);object-position:center 36%}
 .folderCard:nth-child(2):hover img,.folderCard:nth-child(3):hover img{transform:scale(-1.035,1.035)}
 .folderCard:nth-child(4) img{filter:brightness(1.5)}
+.pin.x24{left:24%}.pin.x50{left:50%}.pin.x76{left:76%}
+.pin.y18{top:18%}.pin.y50{top:50%}.pin.y82{top:82%}
+.privacyGrid{display:grid;grid-template-columns:1fr 1.12fr;gap:22px;align-items:start}
+.privacyGrid section{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:clamp(18px,2.3vw,38px)}
+.privacyGrid section+section{margin-top:20px}
+.privacyGrid h2{font-size:clamp(1.75rem,2.2vw,2.5rem);margin:15px 0}
+.privacyGrid p,.privateCall{margin:14px 0;color:#c9cbd1;font-size:1.05rem;line-height:1.56}
+.privacyGrid b{color:var(--off)}
+.privacyGrid hr{margin:25px 0;border:0;border-top:1px solid var(--line)}
+.privacyGrid .disclaimer{font-size:.9rem;color:var(--dim)}
+.privacyGrid [data-private=clear]{border-color:#975451;color:#ffa9a5}
+.privacyGrid #privacyStatus{color:#67e1b4}
+.privacyGrid #privacyStatus:empty{display:none}
+#club .privateCall{padding:13px 16px;background:#101115;border-radius:5px;border:1px solid var(--line)}
+#club .privateCall p{margin-top:0}
+#club .privateCall a,.privacyLink{color:var(--gold);font-weight:600}
+.privacyLink{display:inline-flex;align-items:center;gap:6px;padding:10px 0}
+#bar .tempNote{display:block;padding:4px 6px;background:#493718;color:#ffdd99;font-size:.89rem;text-align:center}
+@media(max-width:840px){.privacyGrid{grid-template-columns:minmax(0,1fr)}}

@@ -113,7 +113,7 @@ function mapView(){
  <div class="investigation">
  <div class="board" aria-label="Conexiones del caso">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.map(([a,b])=>`<line x1="${pts[a][0]}" x2="${pts[b][0]}" y1="${pts[a][1]}" y2="${pts[b][1]}" class="${a===point||b===point?'lit':''} ${dict[c.nodes[a]].type!==1||dict[c.nodes[b]].type!==1?'dashed':''}"/>`).join('')}</svg>
- ${pts.map(([x,y],i)=>{const e=dict[c.nodes[i]];return `<button class="pin type${e.type}" aria-pressed="${point===i}" data-point="${i}" style="left:${x}%;top:${y}%"><span>${picture(e.img)}</span><b>${icon(typeIcon[e.type],16)}${c.labels[i]}</b></button>`}).join('')}
+ ${pts.map(([x,y],i)=>{const e=dict[c.nodes[i]];return `<button class="pin type${e.type} x${x} y${y}" aria-pressed="${point===i}" data-point="${i}"><span>${picture(e.img)}</span><b>${icon(typeIcon[e.type],16)}${c.labels[i]}</b></button>`}).join('')}
  </div><div class="caseSide" id="caseSide" aria-live="polite">${mapDetail()}</div></div>
  <div class="legend"><a class="btn small" href="#caso-${chosen+1}">${icon('folder',17)} Investigar este caso</a><span><i></i>Hechos relacionados</span><span><i></i>Conexión por aclarar</span></div>`;
 }
@@ -165,12 +165,16 @@ modal.addEventListener('close',()=>{stack=[];document.body.classList.remove('ope
 modal.addEventListener('click',e=>{if(e.target===modal){let a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}});
 function jumpToTime(){if($('#timeline'))$('#timeline').scrollIntoView({block:'start'})}
 function route(){
+ if(window.self!==window.top)return;
  if(modal.open)modal.close();
  const target=location.hash.slice(1);
- page=sala.valid(target)?'casos':nav.find(o=>o[0]===target)?.[0]||'cronologia';
- document.title=(page==='cronologia'?'Archivo Fazbear · FNAF':nav.find(o=>o[0]===page)[1]+' · Archivo Fazbear');
+ page=target==='privacidad'?'privacidad':sala.valid(target)?'casos':nav.find(o=>o[0]===target)?.[0]||'cronologia';
+ document.title=page==='privacidad'?'Privacidad · Archivo Fazbear':(page==='cronologia'?'Archivo Fazbear · FNAF':nav.find(o=>o[0]===page)[1]+' · Archivo Fazbear');
  header();
- if(page==='casos'){
+ if(privacidad.temporary)$('#bar').insertAdjacentHTML('beforeend','<a class="tempNote" href="#privacidad">Modo temporal · Los cambios se pierden al recargar</a>');
+ if(page==='privacidad'){
+   main.innerHTML='<div class="wrap subpage">'+privacidad.view()+'</div>';privacidad.notice()
+ }else if(page==='casos'){
    const section=sala.tabs.find(t=>t[0]===target)?.[1]||archivos[Number(target.at(-1))-1].name;
    document.title=section+' · Archivo Fazbear';
    main.innerHTML='<div class="wrap subpage labPage">'+sala.routeTo(target)+'</div>';timeCode()
@@ -256,4 +260,5 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('hashchange',route);
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-route();
+if(window.top===window.self)route();
+else document.body.replaceChildren(document.createTextNode('Abre Archivo Fazbear en una pestaña propia.'));

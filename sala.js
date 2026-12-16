@@ -5,11 +5,30 @@ const sala=(()=>{
  const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const storage='af4:archivo';
  let saved={};
- try{saved=JSON.parse(localStorage.getItem(storage))||{}}catch{}
- const state={name:'Agente 87',avatar:0,marks:[],logs:{},visited:[],secret:false,best:0,quiz:null,...saved};
+ try{saved=JSON.parse(privacidad.get(storage))||{}}catch{}
+ const within=(v,max)=>Number.isInteger(v)&&v>=0&&v<max;
+ const list=(xs,valid)=>Array.isArray(xs)?[...new Set(xs.filter(valid))]:[];
+ const ids=new Set([...events,...profiles].map(e=>e.id));
+ const state={
+  name:typeof saved.name==='string'&&saved.name.trim()?saved.name.slice(0,22):'Agente 87',
+  avatar:within(saved.avatar,portraits.length)?saved.avatar:0,
+  marks:list(saved.marks,id=>ids.has(id)),logs:{},
+  visited:list(saved.visited,i=>within(i,salas.length)),secret:saved.secret===true,
+  best:within(saved.best,7)?saved.best:0,quiz:null
+ };
+ archivos.forEach((_,i)=>{
+  const prev=saved.logs?.[i];
+  if(!prev)return;
+  const seen=list(prev.seen,j=>within(j,4));
+  state.logs[i]={seen,solved:prev.solved===true&&seen.length===4,notes:typeof prev.notes==='string'?prev.notes.slice(0,1500):''}
+ });
+ const q0=saved.quiz;
+ if(q0&&within(q0.pos,7)&&within(q0.score,7)&&Array.isArray(q0.items)&&q0.items.length===6&&q0.items.every((it,i)=>
+  it&&within(it.i,banco.length)&&Array.isArray(it.order)&&it.order.length===3&&list(it.order,n=>within(n,3)).length===3&&
+  ((i>=q0.pos&&it.pick===undefined)||within(it.pick,3))))state.quiz=q0;
+ saved=null;
  function save(){
-  try{localStorage.setItem(storage,JSON.stringify(state))}
-  catch{toast('No hay almacenamiento disponible. El avance durará esta sesión.')}
+  if(!privacidad.put(storage,JSON.stringify(state))){toast('No hay almacenamiento disponible. El avance durará esta sesión.')}
  }
  const num=(n,len=2)=>String(n+1).padStart(len,'0');
  const log=i=>state.logs[i]??={seen:[],notes:'',solved:false};
@@ -59,7 +78,7 @@ const sala=(()=>{
  function miniProfile(){
   return `<a class="miniID" href="#perfil">${picture(portraits[state.avatar])}<span><b>${escape(state.name)}</b><small>${rank()} · ${awards().filter(a=>a[0]).length} insignias</small></span><span>Mi archivo ${icon('right',16)}</span></a>`
  }
- function notes(l){return `<details class="labNotes" ${l.notes?'open':''}><summary>${icon('book',17)} Libreta privada ${icon('right',16)}</summary><label>¿Qué detalle te hizo cambiar de opinión?<textarea rows="3" maxlength="1500" placeholder="Anota lo que descubriste…" id="privateNote">${escape(l.notes)}</textarea></label><small>Se guarda en este navegador. No se incluye al compartir.</small></details>`}
+ function notes(l){return `<details class="labNotes" ${l.notes?'open':''}><summary>${icon('book',17)} Libreta privada ${icon('right',16)}</summary><label>¿Qué detalle te hizo cambiar de opinión?<textarea rows="3" maxlength="1500" placeholder="Anota lo que descubriste…" id="privateNote">${escape(l.notes)}</textarea></label><small>${privacidad.temporary?'Solo hasta que recargues.':'Se guarda en este navegador.'} No se incluye al compartir.</small></details>`}
  function desk(){
   const a=archivos[idx],l=log(idx),n=l.seen.length;
   return `<div class="deskBar"><a class="sourceBtn" href="#casos">${icon('left',16)} Expedientes</a><span class="meta">${code(idx)} &nbsp; / &nbsp; ${a.era}</span></div>
@@ -91,7 +110,7 @@ const sala=(()=>{
    <div class="idName">${picture(portraits[state.avatar])}<div><h2>${escape(state.name)}</h2><span>${done()} casos · ${state.visited.length}/7 cámaras · Récord ${state.best}/6</span></div></div>
    <form id="idForm"><label>Alias de investigador<input name="agent" value="${escape(state.name)}" maxlength="22" required pattern=".*\\S.*"></label>
    <div class="avatars">${portraits.map((img,i)=>`<label><input type="radio" name="portrait" value="${i}" ${state.avatar===i?'checked':''} aria-label="${img}">${picture(img)}</label>`).join('')}</div>
-   <button class="btn primary small">Guardar perfil</button></form><p>Solo en este navegador. Usa un apodo. Este perfil es independiente de tu cuenta de Comunidad.</p></section>
+   <button class="btn primary small">Guardar perfil</button></form><p>Solo en este navegador. Usa un apodo. Este perfil es independiente de tu cuenta de Comunidad.</p><a href="#privacidad" class="privacyLink">${icon('lock',16)} Privacidad y datos locales</a></section>
    <section class="reader"><div class="labLabel">Insignias · ${awards().filter(a=>a[0]).length}/6</div>
     <div class="medals">${awards().map(([yes,t],i)=>`<a href="#${i<4?'caso-'+(i+1):i===4?'camaras':'test'}" class="${yes?'earned':''}">${icon(yes?'confirmed':'lock',20)}<span>${t}<small>${yes?'Conseguida':i<4?'Resuelve el '+code(i):i===4?'Descifra el mensaje':'Acierta 6 de 6'}</small></span></a>`).join('')}</div></section></div>
    <div><section class="reader"><div class="labLabel">${icon('bookmark',16)} Fichas guardadas · ${state.marks.length}</div><div class="relations">${state.marks.map(id=>`<div class="savedLine">${related(id)}<button class="tool" data-sala="mark" data-ref="${id}" aria-label="Quitar ${dict[id].title}">${icon('close',17)}</button></div>`).join('')||'<p>Pulsa «Guardar ficha» en un personaje o una pista para consultarla aquí.</p>'}</div><div class="labRow">${action('search',icon('search',17)+' Buscar ficha')}${link('comunidad','Comunidad','users')}</div></section>
@@ -134,7 +153,7 @@ const sala=(()=>{
  }
  async function share(button){
   const box=button.closest('.shareBox'),{title:head,sub,kind}=box.dataset;
-  const url=location.href,text='Archivo Fazbear · '+head+' · '+sub+'. ¿Te atreves a intentarlo?';
+  const url=location.origin+location.pathname+location.hash,text='Archivo Fazbear · '+head+' · '+sub+'. ¿Te atreves a intentarlo?';
   if(button.dataset.sala==='share'){
    if(navigator.share)try{await navigator.share({title:'Archivo Fazbear',text,url});return}catch(e){if(e.name==='AbortError')return}
    try{await navigator.clipboard.writeText(text+' '+url);toast('Reto y enlace copiados')}catch{prompt('Copia el reto y su enlace',text+' '+url)}
